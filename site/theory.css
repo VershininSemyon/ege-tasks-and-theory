@@ -1,0 +1,520 @@
+.theory-sidebar-summary {
+  margin-top: -4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.theory-tree-root > .tree-node {
+  margin-bottom: 1px;
+}
+
+.theory-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.theory-card-num {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 30px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 11.5px;
+  font-weight: 750;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.theory-section-card .overview-card-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.theory-hero {
+  background:
+    radial-gradient(520px 220px at 100% 0%, #e8efff 0%, transparent 68%),
+    linear-gradient(135deg, #ffffff 0%, #fff7f1 100%);
+}
+
+.theory-theme-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.theory-theme-card {
+  min-height: 104px;
+}
+
+.theory-theme-card .overview-card-name {
+  font-size: 15px;
+}
+
+.theory-article {
+  position: relative;
+  margin-top: 24px;
+  padding: 28px 32px 34px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  font-size: 16.5px;
+  line-height: 1.68;
+  overflow-wrap: break-word;
+}
+
+.theory-ref {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+.theory-ref + .theory-ref {
+  margin-top: 26px;
+  padding-top: 26px;
+  border-top: 1px solid var(--border);
+}
+
+.theory-article p {
+  margin: 0 0 12px;
+}
+
+.theory-article p:last-child {
+  margin-bottom: 0;
+}
+
+.theory-article h1,
+.theory-article h2,
+.theory-article h3,
+.theory-article h4,
+.theory-article h5,
+.theory-article h6 {
+  margin: 1.25em 0 0.55em;
+  color: var(--text);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.theory-article h1 {
+  margin-top: 0.2em;
+  font-size: 1.72em;
+  font-weight: 800;
+}
+
+.theory-article h2 {
+  font-size: 1.45em;
+  font-weight: 780;
+}
+
+.theory-article h3 {
+  font-size: 1.23em;
+  font-weight: 750;
+}
+
+.theory-article h4 {
+  font-size: 1.1em;
+  font-weight: 700;
+}
+
+.theory-article h5,
+.theory-article h6 {
+  font-size: 1em;
+  font-weight: 700;
+}
+
+.theory-article ul,
+.theory-article ol {
+  margin: 0 0 14px;
+  padding-left: 1.45em;
+}
+
+.theory-article li {
+  margin: 0.35em 0;
+}
+
+.theory-article li > p {
+  margin: 0 0 6px;
+}
+
+.theory-article a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.theory-article a:hover {
+  color: var(--accent-strong);
+}
+
+.theory-article strong,
+.theory-article b {
+  font-weight: 750;
+}
+
+.theory-article em,
+.theory-article i {
+  font-style: italic;
+}
+
+.theory-article hr {
+  height: 1px;
+  margin: 24px 0;
+  border: 0;
+  background: var(--border);
+}
+
+.theory-article img {
+  max-width: 100%;
+  height: auto !important;
+  border-radius: 2px;
+}
+
+.theory-article img[src*="index-"] {
+  border-radius: 0;
+  vertical-align: middle;
+}
+
+.theory-article blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 4px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: var(--accent-soft);
+  color: var(--text-2);
+}
+
+.theory-article pre {
+  max-width: 100%;
+  margin: 14px 0;
+  padding: 13px 15px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.theory-article code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+.theory-article pre code {
+  padding: 0;
+  background: none;
+}
+
+.theory-article table {
+  max-width: 100%;
+  margin: 14px 0;
+  border-collapse: collapse;
+}
+
+.theory-article td,
+.theory-article th {
+  padding: 6px 10px;
+  vertical-align: top;
+}
+
+.theory-article .table-scrollable {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.theory-article figure {
+  max-width: 100%;
+  margin: 18px 0;
+}
+
+.theory-article .math {
+  white-space: nowrap;
+}
+
+.theory-article div.math-display,
+.theory-article .tex-display {
+  display: block;
+  max-width: 100%;
+  margin: 16px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+
+.theory-article img.math-display {
+  display: inline-block;
+  max-width: 100%;
+  height: auto !important;
+  vertical-align: middle;
+}
+
+.theory-article .theory-ref--markdown {
+  font-size: 16.5px;
+  line-height: 1.7;
+}
+
+.theory-article .theory-ref--markdown > :first-child {
+  margin-top: 0;
+}
+
+.theory-article .theory-md-img {
+  display: block;
+  max-width: min(100%, 760px);
+  margin: 16px auto;
+  border-radius: 10px;
+}
+
+.theory-pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.theory-pager-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 13px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+
+.theory-pager-btn:hover {
+  transform: translateY(-2px);
+  border-color: #f3c6a8;
+  box-shadow: var(--shadow-md);
+}
+
+.theory-pager-btn--next {
+  text-align: right;
+}
+
+.theory-pager-kicker {
+  color: var(--accent-strong);
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.theory-pager-title {
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.theory-pager-btn:focus-visible {
+  outline: 3px solid rgba(238, 100, 31, 0.28);
+  outline-offset: 2px;
+}
+
+.theory-sidebar-summary:empty {
+  display: none;
+}
+
+.tex-math {
+  white-space: nowrap;
+}
+
+.tex-op {
+  font-style: normal;
+  padding: 0 0.08em;
+}
+
+.tex-text {
+  font-style: normal;
+  white-space: normal;
+}
+
+.tex-text--italic {
+  font-style: italic;
+}
+
+.tex-text--bold {
+  font-weight: 750;
+}
+
+.tex-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0 0.12em;
+  vertical-align: middle;
+  text-align: center;
+  line-height: 1.08;
+  font-size: 0.92em;
+}
+
+.tex-frac-num {
+  padding: 0 0.18em 0.08em;
+  border-bottom: 1px solid currentColor;
+}
+
+.tex-frac-den {
+  padding: 0.08em 0.18em 0;
+}
+
+.tex-sqrt {
+  display: inline-flex;
+  align-items: flex-start;
+  margin: 0 0.06em;
+  vertical-align: middle;
+}
+
+.tex-sqrt-index {
+  margin-right: -0.18em;
+  font-size: 0.62em;
+  line-height: 1;
+  transform: translateY(-0.15em);
+}
+
+.tex-sqrt-sign {
+  font-size: 1.15em;
+  line-height: 1;
+}
+
+.tex-sqrt-body {
+  padding: 0.04em 0.1em 0;
+  border-top: 1px solid currentColor;
+  line-height: 1.1;
+}
+
+.tex-script {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  margin-left: 0.04em;
+  vertical-align: baseline;
+  font-size: 0.72em;
+  line-height: 1;
+}
+
+.tex-script--sup {
+  transform: translateY(-0.55em);
+}
+
+.tex-script--sub {
+  transform: translateY(0.35em);
+}
+
+.tex-script--both .tex-sup {
+  transform: translateY(-0.35em);
+}
+
+.tex-script--both .tex-sub {
+  transform: translateY(0.15em);
+}
+
+.tex-vec {
+  position: relative;
+  display: inline-block;
+}
+
+.tex-vec .tex-vec-base {
+  position: relative;
+  display: inline-block;
+}
+
+.tex-vec::before {
+  content: "→";
+  position: absolute;
+  top: -0.62em;
+  left: 50%;
+  transform: translateX(-50%) scaleX(0.82);
+  font-size: 0.72em;
+  line-height: 1;
+}
+
+.tex-accent {
+  display: inline-block;
+  text-decoration: overline;
+}
+
+.tex-gap {
+  display: inline-block;
+}
+
+.tex-gap--thin {
+  width: 0.16em;
+}
+
+.tex-gap--thick {
+  width: 0.3em;
+}
+
+.tex-gap--quad {
+  width: 1em;
+}
+
+.tex-gap--qquad {
+  width: 2em;
+}
+
+@media (max-width: 1120px) {
+  .theory-pager {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .theory-pager-spacer {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .theory-article {
+    padding: 22px 20px 26px;
+  }
+}
+
+@media (max-width: 680px) {
+  .theory-theme-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .theory-article {
+    margin-top: 18px;
+    padding: 18px 15px 22px;
+    border-radius: 16px;
+    font-size: 15.5px;
+  }
+
+  .theory-article .theory-ref--markdown {
+    font-size: 15.5px;
+  }
+
+  .theory-article table {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theory-pager-btn,
+  .theory-pager-btn:hover {
+    transform: none;
+  }
+}
+
+/* MathJax CHTML layout and bundled fonts */
+.mjx-chtml{display:inline-block;line-height:0;text-indent:0;text-align:left;text-transform:none;font-style:normal;font-weight:400;font-size:100%;font-size-adjust:none;letter-spacing:normal;word-wrap:normal;word-spacing:normal;white-space:nowrap;float:none;direction:ltr;max-width:none;max-height:none;min-width:0;min-height:0;border:0;margin:0;padding:1px 0}.MJXc-display{display:block;text-align:center;margin:1em 0;padding:0}.mjx-chtml[tabindex]:focus,body :focus .mjx-chtml[tabindex]{display:inline-table}.mjx-full-width{text-align:center;display:table-cell!important;width:10000em}.mjx-math{display:inline-block;border-collapse:separate;border-spacing:0}.mjx-math *{display:inline-block;box-sizing:content-box!important;text-align:left}.mjx-denominator,.mjx-numerator{display:block;text-align:center}.MJXc-stacked{height:0;position:relative}.MJXc-stacked>*{position:absolute}.MJXc-bevelled>*,.mjx-stack{display:inline-block}.mjx-op{display:block}.mjx-under{display:table-cell}.mjx-over{display:block}.mjx-over>*,.mjx-under>*{padding-left:0!important;padding-right:0!important}.mjx-prestack>.mjx-presub,.mjx-prestack>.mjx-presup,.mjx-stack>.mjx-sub,.mjx-stack>.mjx-sup{display:block}.mjx-delim-h>.mjx-char{display:inline-block}.mjx-surd{vertical-align:top}.mjx-mphantom *{visibility:hidden}.mjx-merror{background-color:#ff8;color:#c00;border:1px solid #c00;padding:2px 3px;font-style:normal;font-size:90%}.mjx-annotation-xml{line-height:normal}.mjx-menclose>svg{fill:none;stroke:currentColor}.mjx-mlabeledtr,.mjx-mtr{display:table-row}.mjx-mtd{display:table-cell;text-align:center}.mjx-label{display:table-row}.mjx-box{display:inline-block}.mjx-block{display:block}.mjx-span{display:inline}.mjx-char{display:block;white-space:pre}.mjx-itable{display:inline-table;width:auto}.mjx-row{display:table-row}.mjx-cell{display:table-cell}.mjx-table{display:table;width:100%}.mjx-line{display:block;height:0}.mjx-strut{width:0;padding-top:1em}.mjx-vsize{width:0}.MJXc-space1{margin-left:.167em}.MJXc-space2{margin-left:.222em}.MJXc-space3{margin-left:.278em}.mjx-chartest{display:block;visibility:hidden;position:absolute;top:0;line-height:normal;font-size:500%}.mjx-chartest .mjx-char{display:inline}.mjx-chartest .mjx-box{padding-top:1000px}.MJXc-processing{visibility:hidden;position:fixed;width:0;height:0;overflow:hidden}.MJXc-processed{display:none}.mjx-test{font-style:normal;font-weight:400;font-size:100%;font-size-adjust:none;text-indent:0;text-transform:none;letter-spacing:normal;word-spacing:normal;overflow:hidden;height:1px}.mjx-test.mjx-test-display{display:table!important}.mjx-test.mjx-test-inline{display:inline!important;margin-right:-1px}.mjx-test.mjx-test-default{display:block!important;clear:both}.mjx-ex-box{display:inline-block!important;position:absolute;overflow:hidden;min-height:0;max-height:none;padding:0;border:0;margin:0;width:1px;height:60ex}.mjx-test-inline .mjx-left-box{display:inline-block;width:0;float:left}.mjx-test-inline .mjx-right-box{display:inline-block;width:0;float:right}.mjx-test-display .mjx-right-box{display:table-cell!important;width:10000em!important;min-width:0;max-width:none;padding:0;border:0;margin:0}#MathJax_CHTML_Tooltip{background-color:InfoBackground;color:InfoText;border:1px solid #000;box-shadow:2px 2px 5px #aaa;-webkit-box-shadow:2px 2px 5px #aaa;-moz-box-shadow:2px 2px 5px #aaa;-khtml-box-shadow:2px 2px 5px #aaa;padding:3px 4px;z-index:401;position:absolute;left:0;top:0;width:auto;height:auto;display:none}.mjx-chtml .mjx-noError{line-height:1.2;font-size:90%;text-align:left;color:#000;padding:1px 3px;border:1px solid}.MJXc-TeX-unknown-R{font-style:normal}.MJXc-TeX-unknown-I,.MJXc-TeX-unknown-R{font-family:STIXGeneral,Cambria Math,Arial Unicode MS,serif;font-weight:400}.MJXc-TeX-unknown-I{font-style:italic}.MJXc-TeX-unknown-B{font-style:normal}.MJXc-TeX-unknown-B,.MJXc-TeX-unknown-BI{font-family:STIXGeneral,Cambria Math,Arial Unicode MS,serif;font-weight:700}.MJXc-TeX-unknown-BI{font-style:italic}.MJXc-TeX-ams-R{font-family:MJXc-TeX-ams-R,MJXc-TeX-ams-Rw}.MJXc-TeX-cal-B{font-family:MJXc-TeX-cal-B,MJXc-TeX-cal-Bx,MJXc-TeX-cal-Bw}.MJXc-TeX-frak-R{font-family:MJXc-TeX-frak-R,MJXc-TeX-frak-Rw}.MJXc-TeX-frak-B{font-family:MJXc-TeX-frak-B,MJXc-TeX-frak-Bx,MJXc-TeX-frak-Bw}.MJXc-TeX-math-BI{font-family:MJXc-TeX-math-BI,MJXc-TeX-math-BIx,MJXc-TeX-math-BIw}.MJXc-TeX-sans-R{font-family:MJXc-TeX-sans-R,MJXc-TeX-sans-Rw}.MJXc-TeX-sans-B{font-family:MJXc-TeX-sans-B,MJXc-TeX-sans-Bx,MJXc-TeX-sans-Bw}.MJXc-TeX-sans-I{font-family:MJXc-TeX-sans-I,MJXc-TeX-sans-Ix,MJXc-TeX-sans-Iw}.MJXc-TeX-script-R{font-family:MJXc-TeX-script-R,MJXc-TeX-script-Rw}.MJXc-TeX-type-R{font-family:MJXc-TeX-type-R,MJXc-TeX-type-Rw}.MJXc-TeX-cal-R{font-family:MJXc-TeX-cal-R,MJXc-TeX-cal-Rw}.MJXc-TeX-main-B{font-family:MJXc-TeX-main-B,MJXc-TeX-main-Bx,MJXc-TeX-main-Bw}.MJXc-TeX-main-I{font-family:MJXc-TeX-main-I,MJXc-TeX-main-Ix,MJXc-TeX-main-Iw}.MJXc-TeX-main-R{font-family:MJXc-TeX-main-R,MJXc-TeX-main-Rw}.MJXc-TeX-math-I{font-family:MJXc-TeX-math-I,MJXc-TeX-math-Ix,MJXc-TeX-math-Iw}.MJXc-TeX-size1-R{font-family:MJXc-TeX-size1-R,MJXc-TeX-size1-Rw}.MJXc-TeX-size2-R{font-family:MJXc-TeX-size2-R,MJXc-TeX-size2-Rw}.MJXc-TeX-size3-R{font-family:MJXc-TeX-size3-R,MJXc-TeX-size3-Rw}.MJXc-TeX-size4-R{font-family:MJXc-TeX-size4-R,MJXc-TeX-size4-Rw}.MJXc-TeX-vec-R{font-family:MJXc-TeX-vec-R,MJXc-TeX-vec-Rw}.MJXc-TeX-vec-B{font-family:MJXc-TeX-vec-B,MJXc-TeX-vec-Bx,MJXc-TeX-vec-Bw}@font-face{font-family:MJXc-TeX-ams-R;src:local("MathJax_AMS"),local("MathJax_AMS-Regular")}@font-face{font-family:MJXc-TeX-ams-Rw;src:url(fonts/MathJax_AMS-Regular.woff) format("woff");}@font-face{font-family:MJXc-TeX-cal-B;src:local("MathJax_Caligraphic Bold"),local("MathJax_Caligraphic-Bold")}@font-face{font-family:MJXc-TeX-cal-Bx;src:local("MathJax_Caligraphic");font-weight:700}@font-face{font-family:MJXc-TeX-cal-Bw;src:url(fonts/MathJax_Caligraphic-Bold.woff) format("woff");}@font-face{font-family:MJXc-TeX-frak-R;src:local("MathJax_Fraktur"),local("MathJax_Fraktur-Regular")}@font-face{font-family:MJXc-TeX-frak-Rw;src:url(fonts/MathJax_Fraktur-Regular.woff) format("woff");}@font-face{font-family:MJXc-TeX-frak-B;src:local("MathJax_Fraktur Bold"),local("MathJax_Fraktur-Bold")}@font-face{font-family:MJXc-TeX-frak-Bx;src:local("MathJax_Fraktur");font-weight:700}@font-face{font-family:MJXc-TeX-frak-Bw;src:url(fonts/MathJax_Fraktur-Bold.woff) format("woff");}@font-face{font-family:MJXc-TeX-math-BI;src:local("MathJax_Math BoldItalic"),local("MathJax_Math-BoldItalic")}@font-face{font-family:MJXc-TeX-math-BIx;src:local("MathJax_Math");font-weight:700;font-style:italic}@font-face{font-family:MJXc-TeX-math-BIw;src:url(fonts/MathJax_Math-BoldItalic.woff) format("woff");}@font-face{font-family:MJXc-TeX-sans-R;src:local("MathJax_SansSerif"),local("MathJax_SansSerif-Regular")}@font-face{font-family:MJXc-TeX-sans-Rw;src:url(fonts/MathJax_SansSerif-Regular.woff) format("woff");}@font-face{font-family:MJXc-TeX-sans-B;src:local("MathJax_SansSerif Bold"),local("MathJax_SansSerif-Bold")}@font-face{font-family:MJXc-TeX-sans-Bx;src:local("MathJax_SansSerif");font-weight:700}@font-face{font-family:MJXc-TeX-sans-Bw;src:url(fonts/MathJax_SansSerif-Bold.woff) format("woff");}@font-face{font-family:MJXc-TeX-sans-I;src:local("MathJax_SansSerif Italic"),local("MathJax_SansSerif-Italic")}@font-face{font-family:MJXc-TeX-sans-Ix;src:local("MathJax_SansSerif");font-style:italic}@font-face{font-family:MJXc-TeX-sans-Iw;src:url(fonts/MathJax_SansSerif-Italic.woff) format("woff");}@font-face{font-family:MJXc-TeX-script-R;src:local("MathJax_Script"),local("MathJax_Script-Regular")}@font-face{font-family:MJXc-TeX-script-Rw;src:url(fonts/MathJax_Script-Regular.woff) format("woff");}@font-face{font-family:MJXc-TeX-type-R;src:local("MathJax_Typewriter"),local("MathJax_Typewriter-Regular")}@font-face{font-family:MJXc-TeX-type-Rw;src:url(fonts/MathJax_Typewriter-Regular.woff) format("woff");}@font-face{font-family:MJXc-TeX-cal-R;src:local("MathJax_Caligraphic"),local("MathJax_Caligraphic-Regular")}@font-face{font-family:MJXc-TeX-cal-Rw;src:url(fonts/MathJax_Caligraphic-Regular.woff) format("woff");}@font-face{font-family:MJXc-TeX-main-B;src:local("MathJax_Main Bold"),local("MathJax_Main-Bold")}@font-face{font-family:MJXc-TeX-main-Bx;src:local("MathJax_Main");font-weight:700}@font-face{font-family:MJXc-TeX-main-Bw;src:url(fonts/MathJax_Main-Bold.woff) format("woff");}@font-face{font-family:MJXc-TeX-main-I;src:local("MathJax_Main Italic"),local("MathJax_Main-Italic")}@font-face{font-family:MJXc-TeX-main-Ix;src:local("MathJax_Main");font-style:italic}@font-face{font-family:MJXc-TeX-main-Iw;src:url(fonts/MathJax_Main-Italic.woff) format("woff");}@font-face{font-family:MJXc-TeX-main-R;src:local("MathJax_Main"),local("MathJax_Main-Regular")}@font-face{font-family:MJXc-TeX-main-Rw;src:url(fonts/MathJax_Main-Regular.woff) format("woff");}@font-face{font-family:MJXc-TeX-math-I;src:local("MathJax_Math Italic"),local("MathJax_Math-Italic")}@font-face{font-family:MJXc-TeX-math-Ix;src:local("MathJax_Math");font-style:italic}@font-face{font-family:MJXc-TeX-math-Iw;src:url(fonts/MathJax_Math-Italic.woff) format("woff");}@font-face{font-family:MJXc-TeX-size1-R;src:local("MathJax_Size1"),local("MathJax_Size1-Regular")}@font-face{font-family:MJXc-TeX-size1-Rw;src:url(fonts/MathJax_Size1-Regular.woff) format("woff");}@font-face{font-family:MJXc-TeX-size2-R;src:local("MathJax_Size2"),local("MathJax_Size2-Regular")}@font-face{font-family:MJXc-TeX-size2-Rw;src:url(fonts/MathJax_Size2-Regular.woff) format("woff");}@font-face{font-family:MJXc-TeX-size3-R;src:local("MathJax_Size3"),local("MathJax_Size3-Regular")}@font-face{font-family:MJXc-TeX-size3-Rw;src:url(fonts/MathJax_Size3-Regular.woff) format("woff");}@font-face{font-family:MJXc-TeX-size4-R;src:local("MathJax_Size4"),local("MathJax_Size4-Regular")}@font-face{font-family:MJXc-TeX-size4-Rw;src:url(fonts/MathJax_Size4-Regular.woff) format("woff");}@font-face{font-family:MJXc-TeX-vec-R;src:local("MathJax_Vector"),local("MathJax_Vector-Regular")}@font-face{font-family:MJXc-TeX-vec-Rw;src:url(fonts/MathJax_Vector-Regular.woff) format("woff");}@font-face{font-family:MJXc-TeX-vec-B;src:local("MathJax_Vector Bold"),local("MathJax_Vector-Bold")}@font-face{font-family:MJXc-TeX-vec-Bx;src:local("MathJax_Vector");font-weight:700}@font-face{font-family:MJXc-TeX-vec-Bw;src:url(fonts/MathJax_Vector-Bold.woff) format("woff");}.MathJax_Hover_Frame{border-radius:.25em;-webkit-border-radius:.25em;-moz-border-radius:.25em;-khtml-border-radius:.25em;box-shadow:0 0 15px #83a;-webkit-box-shadow:0 0 15px #83a;-moz-box-shadow:0 0 15px #83a;-khtml-box-shadow:0 0 15px #83a;border:1px solid #a6d!important;display:inline-block;position:absolute}.MathJax_Menu_Button .MathJax_Hover_Arrow{position:absolute;cursor:pointer;display:inline-block;border:2px solid #aaa;border-radius:4px;-webkit-border-radius:4px;-moz-border-radius:4px;-khtml-border-radius:4px;font-family:Courier New,Courier;font-size:9px;color:#f0f0f0}.MathJax_Menu_Button .MathJax_Hover_Arrow span{display:block;background-color:#aaa;border:1px solid;border-radius:3px;line-height:0;padding:4px}.MathJax_Hover_Arrow:hover{color:#fff!important;border:2px solid #ccc!important}.MathJax_Hover_Arrow:hover span{background-color:#ccc!important}#MathJax_About{position:fixed;left:50%;width:auto;text-align:center;border:3px outset;padding:1em 2em;background-color:#ddd;color:#000;cursor:default;font-family:message-box;font-size:120%;font-style:normal;text-indent:0;text-transform:none;line-height:normal;letter-spacing:normal;word-spacing:normal;word-wrap:normal;white-space:nowrap;float:none;z-index:201;border-radius:15px;-webkit-border-radius:15px;-moz-border-radius:15px;-khtml-border-radius:15px;box-shadow:0 10px 20px gray;-webkit-box-shadow:0 10px 20px gray;-moz-box-shadow:0 10px 20px gray;-khtml-box-shadow:0 10px 20px gray;filter:progid:DXImageTransform.Microsoft.dropshadow(OffX=2,OffY=2,Color="gray",Positive="true")}#MathJax_About.MathJax_MousePost{outline:none}.MathJax_Menu{position:absolute;background-color:#fff;color:#000;width:auto;padding:2px;border:1px solid #ccc;margin:0;cursor:default;font:menu;text-align:left;text-indent:0;text-transform:none;line-height:normal;letter-spacing:normal;word-spacing:normal;word-wrap:normal;white-space:nowrap;float:none;z-index:201;box-shadow:0 10px 20px gray;-webkit-box-shadow:0 10px 20px gray;-moz-box-shadow:0 10px 20px gray;-khtml-box-shadow:0 10px 20px gray;filter:progid:DXImageTransform.Microsoft.dropshadow(OffX=2,OffY=2,Color="gray",Positive="true")}.MathJax_MenuItem{padding:2px 2em;background:rgba(0,0,0,0)}.MathJax_MenuArrow{position:absolute;right:.5em;padding-top:.25em;color:#666;font-size:.75em}.MathJax_MenuActive .MathJax_MenuArrow{color:#fff}.MathJax_MenuArrow.RTL{left:.5em;right:auto}.MathJax_MenuCheck{position:absolute;left:.7em}.MathJax_MenuCheck.RTL{right:.7em;left:auto}.MathJax_MenuRadioCheck{position:absolute;left:1em}.MathJax_MenuRadioCheck.RTL{right:1em;left:auto}.MathJax_MenuLabel{padding:2px 2em 4px 1.33em;font-style:italic}.MathJax_MenuRule{border-top:1px solid #ccc;margin:4px 1px 0}.MathJax_MenuDisabled{color:GrayText}.MathJax_MenuActive{background-color:Highlight;color:HighlightText}.MathJax_MenuDisabled:focus,.MathJax_MenuLabel:focus{background-color:#e8e8e8}.MathJax_ContextMenu .MathJax_MenuItem:focus,.MathJax_ContextMenu:focus{outline:none}#MathJax_AboutClose{top:.2em;right:.2em}.MathJax_Menu .MathJax_MenuClose{top:-10px;left:-10px}.MathJax_MenuClose{position:absolute;cursor:pointer;display:inline-block;border:2px solid #aaa;border-radius:18px;-webkit-border-radius:18px;-moz-border-radius:18px;-khtml-border-radius:18px;font-family:Courier New,Courier;font-size:24px;color:#f0f0f0}.MathJax_MenuClose span{display:block;background-color:#aaa;border:1.5px solid;border-radius:18px;-webkit-border-radius:18px;-moz-border-radius:18px;-khtml-border-radius:18px;line-height:0;padding:8px 0 6px}.MathJax_MenuClose:hover{color:#fff!important;border:2px solid #ccc!important}.MathJax_MenuClose:hover span{background-color:#ccc!important}.MathJax_MenuClose:hover:focus{outline:none}.MathJax_Preview .MJXf-math{color:inherit!important}.MJX_Assistive_MathML{position:absolute!important;top:0;left:0;clip:rect(1px,1px,1px,1px);padding:1px 0 0!important;border:0!important;height:1px!important;width:1px!important;overflow:hidden!important;display:block!important;-webkit-touch-callout:none;-webkit-user-select:none;-moz-user-select:none;user-select:none}.MJX_Assistive_MathML.MJX_Assistive_MathML_Block{width:100%!important}#MathJax_Zoom{position:absolute;background-color:#f0f0f0;overflow:auto;display:block;z-index:301;padding:.5em;border:1px solid #000;margin:0;font-weight:400;font-style:normal;text-align:left;text-indent:0;text-transform:none;line-height:normal;letter-spacing:normal;word-spacing:normal;word-wrap:normal;white-space:nowrap;float:none;box-sizing:content-box;box-shadow:5px 5px 15px #aaa;-webkit-box-shadow:5px 5px 15px #aaa;-moz-box-shadow:5px 5px 15px #aaa;-khtml-box-shadow:5px 5px 15px #aaa;filter:progid:DXImageTransform.Microsoft.dropshadow(OffX=2,OffY=2,Color="gray",Positive="true")}#MathJax_ZoomOverlay{position:absolute;left:0;top:0;z-index:300;display:inline-block;width:100%;height:100%;border:0;padding:0;margin:0;background-color:#fff;opacity:0;filter:alpha(opacity=0)}#MathJax_ZoomFrame{position:relative;display:inline-block;height:0;width:0}#MathJax_ZoomEventTrap{position:absolute;left:0;top:0;z-index:302;display:inline-block;border:0;padding:0;margin:0;background-color:#fff;opacity:0;filter:alpha(opacity=0)}.MathJax_Preview{color:#888}#MathJax_Message{position:fixed;left:1em;bottom:1.5em;background-color:#e6e6e6;border:1px solid #959595;margin:0;padding:2px 8px;z-index:102;color:#000;font-size:80%;width:auto;white-space:nowrap}#MathJax_MSIE_Frame{position:absolute;top:0;left:0;width:0;z-index:101;border:0;margin:0;padding:0}.MathJax_Error{color:#c00;font-style:italic}

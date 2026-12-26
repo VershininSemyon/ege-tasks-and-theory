@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Банк задач ЕГЭ по математике, русскому языку, физике и информатике: условия, решения, ответы и поиск по ID или тексту.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Банк задач ЕГЭ — Школково</title>
+  <link rel="preconnect" href="https://3.shkolkovo.online">
+  <link rel="dns-prefetch" href="https://3.shkolkovo.online">
+  <link rel="stylesheet" href="tasks.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="homeBtn" type="button" title="На главную">
+      <span class="brand-mark">Ш</span>
+      <span class="brand-text">Банк задач ЕГЭ</span>
+    </button>
+    <div class="subject-picker">
+      <label for="subjectSelect" class="sr-only">Предмет</label>
+      <select id="subjectSelect" aria-label="Выбор предмета">
+        <option value="">Выберите предмет</option>
+      </select>
+    </div>
+    <a class="topbar-link" href="theory.html">Теория</a>
+    <div class="topbar-info" id="topbarInfo"></div>
+  </header>
+
+  <main>
+    <section id="welcomeView" class="welcome">
+      <div class="welcome-inner">
+        <h1>Банк задач ЕГЭ</h1>
+        <p class="welcome-subtitle">Выберите предмет, затем тему или раздел. Внутри доступны условия, решения, ответы и поиск по всем задачам предмета.</p>
+        <div id="welcomeCards" class="welcome-cards"></div>
+        <p id="welcomeNote" class="welcome-note"></p>
+      </div>
+    </section>
+
+    <div id="workspace" class="workspace" hidden>
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <h2 id="sidebarTitle">Разделы</h2>
+          <div class="search-wrap">
+            <input id="searchInput" type="search" autocomplete="off" spellcheck="false" placeholder="Поиск по ID или тексту задачи…">
+            <button id="searchClear" type="button" class="search-clear" hidden title="Очистить поиск">×</button>
+          </div>
+          <div id="searchStatus" class="search-status" hidden></div>
+        </div>
+        <nav id="tree" class="tree" aria-label="Дерево разделов"></nav>
+      </aside>
+
+      <section class="content" id="content">
+        <div id="contentInner">
+          <div id="sectionView">
+            <div id="sectionHeader"></div>
+            <div id="tasksContainer"></div>
+            <div id="pagination"></div>
+          </div>
+          <div id="searchView" hidden>
+            <div id="searchHeader" class="search-header"></div>
+            <div id="searchResults" class="search-results"></div>
+            <div id="searchMore" class="search-more"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="tasks.js"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Теория ЕГЭ по математике, русскому языку и физике: справочники по темам с формулами и изображениями.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Теория ЕГЭ — Школково</title>
+  <link rel="preconnect" href="https://3.shkolkovo.online">
+  <link rel="dns-prefetch" href="https://3.shkolkovo.online">
+  <link rel="stylesheet" href="tasks.css">
+  <link rel="stylesheet" href="theory.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="homeBtn" type="button" title="На главную">
+      <span class="brand-mark">Ш</span>
+      <span class="brand-text">Теория ЕГЭ</span>
+    </button>
+    <div class="subject-picker">
+      <label for="subjectSelect" class="sr-only">Предмет</label>
+      <select id="subjectSelect" aria-label="Выбор предмета">
+        <option value="">Выберите предмет</option>
+      </select>
+    </div>
+    <a class="topbar-link" href="tasks.html">Задачи</a>
+    <div class="topbar-info" id="topbarInfo"></div>
+  </header>
+
+  <main>
+    <section id="welcomeView" class="welcome">
+      <div class="welcome-inner">
+        <h1>Теория ЕГЭ</h1>
+        <p class="welcome-subtitle">Справочники Школково по темам: выберите предмет, откройте тему и нужную теоретическую справку. Формулы и иллюстрации загружаются с сервера Школково.</p>
+        <div id="welcomeCards" class="welcome-cards"></div>
+        <p id="welcomeNote" class="welcome-note"></p>
+      </div>
+    </section>
+
+    <div id="workspace" class="workspace" hidden>
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <h2 id="sidebarTitle">Темы и справки</h2>
+          <div id="sidebarSummary" class="theory-sidebar-summary"></div>
+        </div>
+        <nav id="tree" class="tree" aria-label="Дерево тем и справок"></nav>
+      </aside>
+
+      <section class="content" id="content">
+        <div id="contentInner">
+          <div id="theoryHeader"></div>
+          <div id="theoryBody"></div>
+          <nav id="theoryPager" class="theory-pager" aria-label="Соседние справки" hidden></nav>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="theory.js"></script>
+</body>
+</html>
