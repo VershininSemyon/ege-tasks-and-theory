@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: ege-tasks-and-theory
+    runtime: static
+    buildCommand: "echo 'Static site: no build step required'"
+    staticPublishPath: ./site
+    autoDeploy: true
