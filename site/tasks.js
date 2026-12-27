@@ -3,6 +3,8 @@ const PAGE_SIZE = 20;
 const SEARCH_BATCH = 30;
 const SECTION_CACHE_LIMIT = 6;
 const SEARCH_INDEX_CACHE_LIMIT = 2;
+const PROGRESS_KEY = 'ege_tasks_progress_v1';
+const ANSWER_PLACEHOLDER_RE = /^(?:доказательство|задача\s+на\s+доказательство|test|ответ\s+не\s+указан)$/i;
 
 const ICONS = {
   caret: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>',
@@ -33,6 +35,7 @@ const el = {
   content: document.getElementById('content'),
   sectionView: document.getElementById('sectionView'),
   sectionHeader: document.getElementById('sectionHeader'),
+  progressPanel: document.getElementById('progressPanel'),
   tasksContainer: document.getElementById('tasksContainer'),
   pagination: document.getElementById('pagination'),
   searchView: document.getElementById('searchView'),
@@ -57,6 +60,7 @@ const state = {
   sectionLoadToken: 0,
   currentTasks: null,
   currentSectionKey: null,
+  filter: 'all',
   searchIndexes: new Map(),
   search: {
     token: 0,
@@ -379,12 +383,272 @@ function htmlHasContent(raw) {
   return stripped.length > 0;
 }
 
+let progressStorageWarned = false;
+
+function createEmptyProgress() {
+  return { version: 1, results: {}, bestStreak: 0, currentStreak: 0, updatedAt: 0 };
+}
+
+function normalizeProgressRecord(rec) {
+  if (!rec) return null;
+  if (rec === 'ok' || rec === 'err') {
+    return { status: rec, attempts: 1, correct: rec === 'ok' ? 1 : 0 };
+  }
+  if (typeof rec !== 'object') return null;
+  const status = rec.status === 'ok' || rec.status === 'err' ? rec.status : null;
+  if (!status) return null;
+  const attempts = Math.max(1, Math.floor(Number(rec.attempts) || 1));
+  const correct = Math.min(attempts, Math.max(0, Math.floor(Number(rec.correct) || 0)));
+  return { status, attempts, correct };
+}
+
+function loadProgress() {
+  const empty = createEmptyProgress();
+  let raw = null;
+  try {
+    raw = window.localStorage.getItem(PROGRESS_KEY);
+  } catch (err) {
+    return empty;
+  }
+  if (!raw) return empty;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return empty;
+    const results = {};
+    const source = parsed.results && typeof parsed.results === 'object' ? parsed.results : {};
+    for (const [id, value] of Object.entries(source)) {
+      const rec = normalizeProgressRecord(value);
+      if (rec) results[String(id)] = rec;
+    }
+    return {
+      version: 1,
+      results,
+      bestStreak: Math.max(0, Math.floor(Number(parsed.bestStreak) || 0)),
+      currentStreak: Math.max(0, Math.floor(Number(parsed.currentStreak) || 0)),
+      updatedAt: Number(parsed.updatedAt) || 0
+    };
+  } catch (err) {
+    return empty;
+  }
+}
+
+const progress = loadProgress();
+
+function saveProgress() {
+  progress.updatedAt = Date.now();
+  try {
+    window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    return true;
+  } catch (err) {
+    if (!progressStorageWarned) {
+      progressStorageWarned = true;
+      console.warn('Не удалось сохранить прогресс в localStorage', err);
+    }
+    return false;
+  }
+}
+
+function getProgressRecord(taskId) {
+  return progress.results[String(taskId)] || null;
+}
+
+function applyTaskResult(taskId, status) {
+  const key = String(taskId);
+  const prev = progress.results[key];
+  const rec = prev ? { status: prev.status, attempts: prev.attempts, correct: prev.correct } : { status, attempts: 0, correct: 0 };
+  rec.attempts += 1;
+  if (status === 'ok') {
+    rec.status = 'ok';
+    rec.correct += 1;
+    progress.currentStreak = Math.max(0, Math.floor(Number(progress.currentStreak) || 0)) + 1;
+    progress.bestStreak = Math.max(Math.floor(Number(progress.bestStreak) || 0), progress.currentStreak);
+  } else {
+    rec.status = 'err';
+    progress.currentStreak = 0;
+  }
+  progress.results[key] = rec;
+  saveProgress();
+}
+
+function summarizeTaskList(items) {
+  const list = Array.isArray(items) ? items : [];
+  let solved = 0;
+  let errors = 0;
+  let attempts = 0;
+  let correct = 0;
+  for (const item of list) {
+    const id = item && typeof item === 'object' ? item.id : item;
+    const rec = getProgressRecord(id);
+    if (!rec) continue;
+    attempts += rec.attempts;
+    correct += rec.correct;
+    if (rec.status === 'ok') solved += 1;
+    else if (rec.status === 'err') errors += 1;
+  }
+  const total = list.length;
+  return {
+    total,
+    solved,
+    errors,
+    todo: total - solved,
+    attempts,
+    correct,
+    accuracy: attempts ? Math.round((correct / attempts) * 100) : 0
+  };
+}
+
+function countSolvedTotal() {
+  let solved = 0;
+  for (const rec of Object.values(progress.results)) {
+    if (rec && rec.status === 'ok') solved += 1;
+  }
+  return solved;
+}
+
+function decodeHtmlEntities(value) {
+  const ta = document.createElement('textarea');
+  ta.innerHTML = String(value == null ? '' : value);
+  return ta.value;
+}
+
+function cleanAnswerText(raw) {
+  if (raw == null) return '';
+  let text = String(raw).replace(/\r\n?/g, '\n');
+  if (/<[a-z][\s\S]*?>/i.test(text)) {
+    text = text
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(?:p|div|li|tr|h[1-6]|section|article)>/gi, '\n')
+      .replace(/<li\b[^>]*>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ');
+    text = decodeHtmlEntities(text);
+  } else {
+    text = decodeHtmlEntities(text);
+  }
+  return text
+    .split('\n')
+    .map((line) => line.replace(/[ \t\u00a0]+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+function isPlaceholderAnswer(text) {
+  const flat = String(text || '').replace(/\s+/g, ' ').trim();
+  return !flat || ANSWER_PLACEHOLDER_RE.test(flat);
+}
+
+function getAnswerText(task) {
+  const cache = getTaskHtmlCache(task);
+  if (cache.answerText === null) {
+    cache.answerText = cleanAnswerText(task && task.answer ? task.answer.text : '');
+  }
+  return cache.answerText;
+}
+
+function isCheckableAnswer(task) {
+  if (!task || task.answer_is_proof) return false;
+  const text = getAnswerText(task);
+  return !isPlaceholderAnswer(text);
+}
+
+function getAnswerVariants(task) {
+  const cache = getTaskHtmlCache(task);
+  if (cache.answerVariants === null) {
+    const text = getAnswerText(task);
+    if (!text || isPlaceholderAnswer(text)) {
+      cache.answerVariants = [];
+    } else {
+      const type = Number(task && task.answer_type_id);
+      const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
+      if ((type === 5 || type === 11) && lines.length > 1) cache.answerVariants = lines;
+      else cache.answerVariants = [lines.join('\n')];
+    }
+  }
+  return cache.answerVariants;
+}
+
+function answerUsesMultilineInput(task) {
+  const cache = getTaskHtmlCache(task);
+  if (cache.answerMultilineInput === null) {
+    const type = Number(task && task.answer_type_id);
+    if (type === 5 || type === 11) {
+      cache.answerMultilineInput = false;
+    } else {
+      const variants = getAnswerVariants(task);
+      cache.answerMultilineInput = variants.length === 1 && variants[0].includes('\n');
+    }
+  }
+  return cache.answerMultilineInput;
+}
+
+const ANSWER_HOMOGLYPHS = {
+  a: 'а', b: 'в', c: 'с', e: 'е', h: 'н', k: 'к', m: 'м',
+  o: 'о', p: 'р', t: 'т', x: 'х', y: 'у'
+};
+
+function normalizeAnswer(value) {
+  let s = String(value == null ? '' : value).toLocaleLowerCase('ru-RU');
+  s = s.replace(/[\u00a0\u2007\u202f]/g, ' ');
+  s = s.replace(/[−–—―]/g, '-');
+  s = s.replace(/[«»„“”‟]/g, '"').replace(/[’‘`]/g, "'");
+  s = s.replace(/\s+/g, ' ').trim();
+  s = s.replace(/\s*([,.;:!?])\s*/g, '$1');
+  s = s.replace(/(\d),(?=\d)/g, '$1.');
+  s = s.replace(/ё/g, 'е');
+  s = s.replace(/[abcehkmoptxy]/g, (ch) => ANSWER_HOMOGLYPHS[ch] || ch);
+  s = s.replace(/^["']+|["']+$/g, '');
+  s = s.replace(/[.,;:]+$/g, '');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function canonicalNumber(value) {
+  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
+  if (!match) return null;
+  let sign = match[1];
+  const intPart = match[2].replace(/^0+(?=\d)/, '');
+  const fracPart = (match[3] || '').replace(/0+$/, '');
+  if (sign && intPart === '0' && !fracPart) sign = '';
+  return sign + intPart + (fracPart ? '.' + fracPart : '');
+}
+
+function answersMatch(expected, actual) {
+  const e = normalizeAnswer(expected);
+  const a = normalizeAnswer(actual);
+  if (!e || !a) return false;
+  if (e === a) return true;
+  const eCompact = e.replace(/\s+/g, '');
+  const aCompact = a.replace(/\s+/g, '');
+  if (eCompact === aCompact) return true;
+  const eNum = canonicalNumber(eCompact);
+  const aNum = canonicalNumber(aCompact);
+  if (eNum !== null && aNum !== null && eNum === aNum) return true;
+  return false;
+}
+
+function checkTaskAnswer(task, value) {
+  if (!String(value == null ? '' : value).trim()) return { status: 'empty', correct: false };
+  const variants = getAnswerVariants(task);
+  if (!variants.length) return { status: 'manual', correct: false };
+  const correct = variants.some((variant) => answersMatch(variant, value));
+  return { status: correct ? 'ok' : 'err', correct };
+}
+
 const htmlCache = new WeakMap();
 
 function getTaskHtmlCache(task) {
   let cache = htmlCache.get(task);
   if (!cache) {
-    cache = { content: null, condition: null, solution: null, alts: null, criteria: null, answer: null, answerType: null };
+    cache = {
+      content: null,
+      condition: null,
+      solution: null,
+      alts: null,
+      criteria: null,
+      answer: null,
+      answerType: null,
+      answerText: null,
+      answerVariants: null,
+      answerMultilineInput: null
+    };
     htmlCache.set(task, cache);
   }
   return cache;
@@ -453,10 +717,35 @@ function buildSolutionHtml(task) {
   return parts.length ? parts.join('') : '<p class="muted">Решение не указано.</p>';
 }
 
+function htmlVisibleText(html) {
+  try {
+    const doc = htmlParser.parseFromString('<!doctype html><html><body>' + html, 'text/html');
+    return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+  } catch (err) {
+    return '';
+  }
+}
+
 function buildAnswerHtml(task) {
   const cache = ensureAnswerHtml(task);
-  if (cache.answerType === 'html') return '<div class="rich">' + cache.answer + '</div>';
-  if (cache.answerType === 'text') return '<div class="answer-text">' + escapeHtml(cache.answer) + '</div>';
+  const plain = getAnswerText(task);
+  const hasPlain = !isPlaceholderAnswer(plain);
+  const parts = [];
+  if (hasPlain) parts.push('<div class="answer-text">' + escapeHtml(plain) + '</div>');
+  if (cache.answerType === 'html' && cache.answer) {
+    let skipHtml = false;
+    if (hasPlain) {
+      const flatPlain = plain.replace(/\s+/g, ' ').trim().toLocaleLowerCase('ru-RU');
+      const flatHtml = htmlVisibleText(cache.answer).toLocaleLowerCase('ru-RU');
+      const hasMedia = /<(?:img|table)\b/i.test(cache.answer);
+      skipHtml = !hasMedia && flatHtml === flatPlain;
+    }
+    if (!skipHtml) parts.push('<div class="rich">' + cache.answer + '</div>');
+  } else if (cache.answerType === 'text' && !hasPlain) {
+    const cleaned = cleanAnswerText(cache.answer);
+    if (cleaned) parts.push('<div class="answer-text">' + escapeHtml(cleaned) + '</div>');
+  }
+  if (parts.length) return parts.join('');
   const fallback = hasAnySolution(task)
     ? 'Развёрнутый ответ приведён в решении.'
     : 'Ответ не указан.';
@@ -479,6 +768,185 @@ function buildFilesHtml(files) {
   return '<div class="task-files"><span class="task-files-label">Файлы:</span>' + links + '</div>';
 }
 
+function buildSolverHtml(task) {
+  const id = String(task.id);
+  if (!isCheckableAnswer(task)) {
+    return '<div class="task-solver task-solver--manual" data-solver>' +
+      '<div class="solver-head"><span class="solver-label">Развёрнутый ответ</span></div>' +
+      '<p class="solver-manual-note">Эта задача проверяется по решению и критериям. Сверьте свой ответ с решением, затем отметьте результат.</p>' +
+      '<div class="solver-manual-actions">' +
+      '<button type="button" class="task-btn btn-self-ok" data-self-result="ok">Решил(а) верно</button>' +
+      '<button type="button" class="task-btn btn-self-err" data-self-result="err">Есть ошибка</button>' +
+      '</div>' +
+      '<div class="solver-feedback" data-solver-feedback role="status" aria-live="polite" hidden></div>' +
+      '</div>';
+  }
+  const multiline = answerUsesMultilineInput(task);
+  const inputId = 'answer-' + id;
+  const placeholder = multiline ? 'Введите ответ (можно несколько строк)…' : 'Введите ответ…';
+  const input = multiline
+    ? '<textarea class="solver-input solver-input--multiline" id="' + escapeHtml(inputId) + '" rows="3" data-solver-input placeholder="' + placeholder + '" spellcheck="false" autocomplete="off"></textarea>'
+    : '<input class="solver-input" id="' + escapeHtml(inputId) + '" type="text" data-solver-input placeholder="' + placeholder + '" spellcheck="false" autocomplete="off">';
+  return '<div class="task-solver" data-solver>' +
+    '<div class="solver-head"><label class="solver-label" for="' + escapeHtml(inputId) + '">Ваш ответ</label>' +
+    '<span class="solver-hint">' + (multiline ? 'Enter — проверить, Shift+Enter — новая строка' : 'Enter — проверить') + '</span></div>' +
+    '<div class="solver-row">' + input +
+    '<button type="button" class="task-btn btn-check" data-solver-check>Проверить</button></div>' +
+    '<div class="solver-feedback" data-solver-feedback role="status" aria-live="polite" hidden></div>' +
+    '</div>';
+}
+
+function syncCardProgress(card, task) {
+  if (!card || !task) return;
+  const rec = getProgressRecord(task.id);
+  const badge = card.querySelector('[data-task-state]');
+  card.classList.toggle('task-card--solved', !!rec && rec.status === 'ok');
+  card.classList.toggle('task-card--error', !!rec && rec.status === 'err');
+  if (!badge) return;
+  if (!rec) {
+    badge.hidden = true;
+    badge.textContent = '';
+    badge.className = 'task-state';
+    return;
+  }
+  badge.hidden = false;
+  badge.textContent = rec.status === 'ok' ? 'Решено' : 'Ошибка';
+  badge.className = 'task-state task-state--' + rec.status;
+}
+
+function setSolverFeedback(card, kind, message) {
+  const feedback = card.querySelector('[data-solver-feedback]');
+  if (!feedback) return;
+  feedback.hidden = false;
+  feedback.className = 'solver-feedback solver-feedback--' + kind;
+  feedback.textContent = message;
+}
+
+function handleSolverCheck(card, task) {
+  const input = card.querySelector('[data-solver-input]');
+  if (!input) return;
+  const raw = input.value;
+  if (!raw.trim()) {
+    setSolverFeedback(card, 'warn', 'Введите ответ, чтобы проверить.');
+    input.focus();
+    return;
+  }
+  const result = checkTaskAnswer(task, raw);
+  if (result.correct) {
+    applyTaskResult(task.id, 'ok');
+    input.classList.remove('is-wrong');
+    input.classList.add('is-correct');
+    setSolverFeedback(card, 'ok', 'Верно! Задача отмечена как решённая.');
+  } else {
+    applyTaskResult(task.id, 'err');
+    input.classList.remove('is-correct');
+    input.classList.add('is-wrong');
+    setSolverFeedback(card, 'err', 'Неверно. Попробуйте ещё раз или откройте решение.');
+  }
+  syncCardProgress(card, task);
+  notifyProgressChanged();
+}
+
+function handleSelfResult(card, task, result) {
+  const ok = result === 'ok';
+  applyTaskResult(task.id, ok ? 'ok' : 'err');
+  setSolverFeedback(card, ok ? 'ok' : 'err', ok
+    ? 'Отмечено: задача решена верно.'
+    : 'Отмечено: в задаче есть ошибка. Проверьте решение и попробуйте снова.');
+  syncCardProgress(card, task);
+  notifyProgressChanged();
+}
+
+function notifyProgressChanged() {
+  if (state.sid) updateSubjectChrome();
+  renderProgressPanel();
+}
+
+function renderProgressPanel() {
+  if (!el.progressPanel) return;
+  const tasks = state.currentTasks || [];
+  if (!tasks.length || el.sectionView.hidden) {
+    el.progressPanel.hidden = true;
+    el.progressPanel.innerHTML = '';
+    return;
+  }
+  const summary = summarizeTaskList(tasks);
+  const pct = summary.total ? Math.round((summary.solved / summary.total) * 100) : 0;
+  const currentStreak = Math.max(0, Math.floor(Number(progress.currentStreak) || 0));
+  const bestStreak = Math.max(currentStreak, Math.floor(Number(progress.bestStreak) || 0));
+  const noProgress = summary.solved === 0 && summary.errors === 0 && summary.attempts === 0;
+  const filterBtn = (key, label, count) => {
+    const active = state.filter === key;
+    return '<button type="button" class="filter-btn' + (active ? ' is-active' : '') + '" data-task-filter="' + key + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
+      label + ' <span class="filter-count">' + fmt(count) + '</span></button>';
+  };
+  el.progressPanel.innerHTML =
+    '<div class="progress-head">' +
+      '<div><div class="progress-title">Прогресс по разделу</div>' +
+      '<div class="progress-sub">Решено ' + fmt(summary.solved) + ' из ' + fmt(summary.total) + ' · ' + pct + '%</div></div>' +
+      '<div class="progress-streak" title="Текущая и лучшая серия верных ответов">Серия: <b>' + fmt(currentStreak) + '</b> <span>лучшая ' + fmt(bestStreak) + '</span></div>' +
+    '</div>' +
+    '<div class="progress-bar" role="progressbar" aria-label="Решено задач в разделе" aria-valuemin="0" aria-valuemax="' + summary.total + '" aria-valuenow="' + summary.solved + '"><span style="width:' + pct + '%"></span></div>' +
+    '<div class="progress-stats">' +
+      '<span>Решено <b>' + fmt(summary.solved) + '</b></span>' +
+      '<span>Ошибки <b>' + fmt(summary.errors) + '</b></span>' +
+      '<span>Точность <b>' + fmt(summary.accuracy) + '%</b></span>' +
+      '<span>Попыток <b>' + fmt(summary.attempts) + '</b></span>' +
+    '</div>' +
+    '<div class="progress-controls">' +
+      '<div class="filter-group" role="group" aria-label="Фильтр задач">' +
+        filterBtn('all', 'Все', summary.total) +
+        filterBtn('todo', 'Нерешённые', summary.todo) +
+        filterBtn('err', 'С ошибками', summary.errors) +
+      '</div>' +
+      '<button type="button" class="progress-reset" data-reset-section' + (noProgress ? ' disabled' : '') + '>Сбросить раздел</button>' +
+    '</div>';
+  el.progressPanel.hidden = false;
+}
+
+function resetSectionProgress() {
+  const tasks = state.currentTasks || [];
+  if (!tasks.length) return;
+  let removed = 0;
+  for (const task of tasks) {
+    const key = String(task.id);
+    if (progress.results[key]) {
+      delete progress.results[key];
+      removed += 1;
+    }
+  }
+  if (!removed) {
+    showToast('В этом разделе пока нет сохранённого прогресса');
+    return;
+  }
+  progress.currentStreak = 0;
+  saveProgress();
+  state.filter = 'all';
+  state.page = 1;
+  state.taskId = null;
+  syncHash(true);
+  renderTasksPage({ targetTaskId: null, scrollTop: false });
+  updateSubjectChrome();
+  showToast('Прогресс раздела сброшен');
+}
+
+function getFilteredSectionTasks() {
+  const tasks = state.currentTasks || [];
+  if (state.filter === 'todo') {
+    return tasks.filter((task) => {
+      const rec = getProgressRecord(task.id);
+      return !rec || rec.status !== 'ok';
+    });
+  }
+  if (state.filter === 'err') {
+    return tasks.filter((task) => {
+      const rec = getProgressRecord(task.id);
+      return !!rec && rec.status === 'err';
+    });
+  }
+  return tasks;
+}
+
 function buildTaskCard(task) {
   const cond = ensureConditionHtml(task);
   const id = task.id;
@@ -490,12 +958,14 @@ function buildTaskCard(task) {
 
   let html = '<header class="task-head"><span class="task-id">ID ' + escapeHtml(String(id)) + '</span>';
   if (name) html += '<span class="task-name">' + escapeHtml(name) + '</span>';
+  html += '<span class="task-state" data-task-state hidden></span>';
   html += '</header>';
   if (cond.content) {
     html += '<div class="task-passage"><div class="task-passage-label">Текст</div><div class="rich">' + cond.content + '</div></div>';
   }
   html += '<div class="rich task-condition">' + (cond.condition || '<p class="muted">Условие не указано.</p>') + '</div>';
   html += buildFilesHtml(task.files);
+  html += buildSolverHtml(task);
   html += '<div class="task-actions">' +
     '<button type="button" class="task-btn btn-solution" data-panel="solution" aria-expanded="false">' + ICONS.chevron + '<span class="task-btn-label">Показать решение</span></button>' +
     '<button type="button" class="task-btn btn-answer" data-panel="answer" aria-expanded="false">' + ICONS.chevron + '<span class="task-btn-label">Показать ответ</span></button>' +
@@ -507,9 +977,24 @@ function buildTaskCard(task) {
     '</div>';
   card.innerHTML = html;
 
-  for (const btn of card.querySelectorAll('.task-btn')) {
+  for (const btn of card.querySelectorAll('.task-btn[data-panel]')) {
     btn.addEventListener('click', () => toggleTaskPanel(card, task, btn.dataset.panel, btn));
   }
+  const solverInput = card.querySelector('[data-solver-input]');
+  if (solverInput) {
+    const checkBtn = card.querySelector('[data-solver-check]');
+    if (checkBtn) checkBtn.addEventListener('click', () => handleSolverCheck(card, task));
+    solverInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        handleSolverCheck(card, task);
+      }
+    });
+  }
+  for (const btn of card.querySelectorAll('[data-self-result]')) {
+    btn.addEventListener('click', () => handleSelfResult(card, task, btn.dataset.selfResult));
+  }
+  syncCardProgress(card, task);
   return card;
 }
 
@@ -731,6 +1216,9 @@ function renderSectionHeader(node, info) {
   const metas = [];
   if (loading) metas.push('<span class="meta-pill"><span class="spinner" style="width:12px;height:12px;border-width:2px"></span> Загружаю задачи…</span>');
   metas.push('<span class="meta-pill"><b>' + fmt(total) + '</b> ' + plural(total, ['задача', 'задачи', 'задач']) + '</span>');
+  if (!loading && info && info.filteredTotal != null) {
+    metas.push('<span class="meta-pill">По фильтру <b>' + fmt(info.filteredTotal) + '</b></span>');
+  }
   if (!loading && info && info.totalPages > 1) {
     metas.push('<span class="meta-pill">Страница <b>' + info.page + '</b> из <b>' + info.totalPages + '</b></span>');
     metas.push('<span class="meta-pill">Показаны <b>' + info.start + '–' + info.end + '</b></span>');
@@ -764,9 +1252,11 @@ function updateSubjectChrome() {
   el.sidebarTitle.textContent = subject.label || subject.name || 'Разделы';
   const stat = state.stats.get(subject.id) || {};
   const sections = stat.sections || 0;
+  const solvedTotal = countSolvedTotal();
   el.topbarInfo.innerHTML = '<span class="stat-chip"><b>' + fmt(stat.occurrences || 0) + '</b> задач</span>' +
     '<span class="stat-chip"><b>' + fmt(sections) + '</b> ' + plural(sections, ['раздел', 'раздела', 'разделов']) + '</span>' +
-    '<span class="stat-chip"><b>' + fmt(stat.unique_tasks || 0) + '</b> уникальных</span>';
+    '<span class="stat-chip"><b>' + fmt(stat.unique_tasks || 0) + '</b> уникальных</span>' +
+    '<span class="stat-chip stat-chip--progress" title="Решено задач за всё время"><span aria-hidden="true">✓</span> <b>' + fmt(solvedTotal) + '</b> решено</span>';
   document.title = (subject.label || subject.name || 'Предмет') + ' — Банк задач ЕГЭ';
 }
 
@@ -779,6 +1269,10 @@ function showWelcomeScreen() {
   el.sidebarTitle.textContent = 'Разделы';
   el.tree.innerHTML = '';
   el.sectionHeader.innerHTML = '';
+  if (el.progressPanel) {
+    el.progressPanel.hidden = true;
+    el.progressPanel.innerHTML = '';
+  }
   el.tasksContainer.innerHTML = '';
   el.pagination.innerHTML = '';
   el.sectionView.hidden = false;
@@ -907,6 +1401,11 @@ function renderSubjectOverview(subject) {
   showSectionView();
   state.currentTasks = null;
   state.currentSectionKey = null;
+  state.filter = 'all';
+  if (el.progressPanel) {
+    el.progressPanel.hidden = true;
+    el.progressPanel.innerHTML = '';
+  }
   const stat = state.stats.get(subject.id) || {};
   const occurrences = stat.occurrences || 0;
   const unique = stat.unique_tasks || 0;
@@ -937,6 +1436,11 @@ function renderFolderOverview(node, tree) {
   state.currentSectionKey = null;
   state.taskId = null;
   state.page = 1;
+  state.filter = 'all';
+  if (el.progressPanel) {
+    el.progressPanel.hidden = true;
+    el.progressPanel.innerHTML = '';
+  }
   const children = getVisibleChildren(node);
   const total = node.total_task_count || 0;
   const metas = [
@@ -994,6 +1498,11 @@ async function loadCurrentSection(options) {
   showSectionView();
   state.currentTasks = null;
   state.currentSectionKey = null;
+  state.filter = 'all';
+  if (el.progressPanel) {
+    el.progressPanel.hidden = true;
+    el.progressPanel.innerHTML = '';
+  }
 
   if ((node.task_count || 0) === 0) {
     renderFolderOverview(node, tree);
@@ -1098,18 +1607,37 @@ function renderTasksPage(options) {
   const node = state.sectionId && tree ? tree.nodes.get(state.sectionId) : null;
   if (!node) return;
   showSectionView();
-  const tasks = state.currentTasks || [];
+  const allTasks = state.currentTasks || [];
+  const totalAll = allTasks.length;
+  const tasks = getFilteredSectionTasks();
   const total = tasks.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(Math.max(1, state.page || 1), totalPages);
+  state.page = page;
   const startIdx = (page - 1) * PAGE_SIZE;
   const endIdx = Math.min(total, startIdx + PAGE_SIZE);
   const pageTasks = tasks.slice(startIdx, endIdx);
   const start = total ? startIdx + 1 : 0;
 
-  renderSectionHeader(node, { loading: false, total, totalPages, page, start, end: endIdx });
-  if (!total) {
+  renderSectionHeader(node, {
+    loading: false,
+    total: totalAll,
+    filteredTotal: state.filter !== 'all' ? total : null,
+    totalPages,
+    page,
+    start,
+    end: endIdx
+  });
+  renderProgressPanel();
+  if (!totalAll) {
     el.tasksContainer.innerHTML = '<div class="empty-state"><h3>В разделе пока нет задач</h3><p>Выберите другой раздел в дереве слева.</p></div>';
+    el.pagination.innerHTML = '';
+    return;
+  }
+  if (!total) {
+    el.tasksContainer.innerHTML = '<div class="empty-state"><h3>По выбранному фильтру задач нет</h3>' +
+      '<p>Попробуйте переключить фильтр или сбросить прогресс раздела.</p>' +
+      '<button type="button" class="retry-btn" data-task-filter="all">Показать все задачи</button></div>';
     el.pagination.innerHTML = '';
     return;
   }
@@ -1134,9 +1662,20 @@ function renderTasksPage(options) {
   }
 }
 
+function setSectionFilter(filter) {
+  if (filter !== 'all' && filter !== 'todo' && filter !== 'err') return;
+  if (state.filter === filter) return;
+  state.filter = filter;
+  state.page = 1;
+  state.taskId = null;
+  syncHash(true);
+  renderTasksPage({ targetTaskId: null, scrollTop: true });
+}
+
 function goToPage(page) {
   if (!state.currentTasks || !state.currentSectionKey) return;
-  const totalPages = Math.max(1, Math.ceil(state.currentTasks.length / PAGE_SIZE));
+  const visibleTasks = getFilteredSectionTasks();
+  const totalPages = Math.max(1, Math.ceil(visibleTasks.length / PAGE_SIZE));
   const next = Math.min(Math.max(1, Math.floor(Number(page)) || 1), totalPages);
   if (next === state.page && state.taskId === null) return;
   state.page = next;
@@ -1419,6 +1958,7 @@ function openSearchResult(doc) {
   state.sectionId = doc.sec;
   state.page = 1;
   state.taskId = doc.id;
+  state.filter = 'all';
   tree.expanded.add(doc.sec);
   ensureAncestorsExpanded(doc.sec);
   syncHash(true);
@@ -1487,6 +2027,7 @@ function applyHash() {
   state.sectionId = sectionId;
   state.page = h.page || 1;
   state.taskId = sectionId ? (h.task || null) : null;
+  state.filter = 'all';
   state.q = h.q || '';
   el.searchInput.value = state.q;
   el.searchClear.hidden = !state.q;
@@ -1543,6 +2084,7 @@ function openSubject(sid, options) {
   state.sectionId = null;
   state.page = 1;
   state.taskId = null;
+  state.filter = 'all';
   showWorkspaceScreen();
   updateSubjectChrome();
   renderTree();
@@ -1560,6 +2102,7 @@ function openSubjectOverview(push) {
   state.sectionId = null;
   state.page = 1;
   state.taskId = null;
+  state.filter = 'all';
   syncHash(push !== false);
   renderTree();
   showSectionView();
@@ -1582,6 +2125,7 @@ function selectSection(nodeId, options) {
   state.sectionId = node.id;
   state.page = 1;
   state.taskId = null;
+  state.filter = 'all';
   if (nodeHasVisibleChildren(node)) tree.expanded.add(node.id);
   ensureAncestorsExpanded(node.id);
   syncHash(push);
@@ -1599,6 +2143,7 @@ function goHome() {
   state.sectionId = null;
   state.page = 1;
   state.taskId = null;
+  state.filter = 'all';
   state.currentTasks = null;
   state.currentSectionKey = null;
   updateSubjectChrome();
@@ -1719,7 +2264,23 @@ function attachListeners() {
   el.tasksContainer.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
-    if (target.closest('[data-retry-section]')) loadCurrentSection({ highlightTask: state.taskId });
+    if (target.closest('[data-retry-section]')) {
+      loadCurrentSection({ highlightTask: state.taskId });
+      return;
+    }
+    const filterBtn = target.closest('[data-task-filter]');
+    if (filterBtn) setSectionFilter(filterBtn.dataset.taskFilter);
+  });
+
+  el.progressPanel.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const filterBtn = target.closest('[data-task-filter]');
+    if (filterBtn) {
+      setSectionFilter(filterBtn.dataset.taskFilter);
+      return;
+    }
+    if (target.closest('[data-reset-section]')) resetSectionProgress();
   });
 
   el.pagination.addEventListener('click', (event) => {
