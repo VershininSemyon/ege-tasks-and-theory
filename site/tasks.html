@@ -31,6 +31,7 @@
       <div class="welcome-inner">
         <h1>Банк задач ЕГЭ</h1>
         <p class="welcome-subtitle">Выберите предмет, затем тему или раздел. Внутри доступны условия, решения, ответы и поиск по всем задачам предмета.</p>
+        <div id="welcomeStats" class="general-stats welcome-stats"></div>
         <div id="welcomeCards" class="welcome-cards"></div>
         <p id="welcomeNote" class="welcome-note"></p>
       </div>
@@ -40,6 +41,7 @@
       <aside class="sidebar">
         <div class="sidebar-head">
           <h2 id="sidebarTitle">Разделы</h2>
+          <div id="sidebarProgress" class="sidebar-progress" hidden></div>
           <div class="search-wrap">
             <input id="searchInput" type="search" autocomplete="off" spellcheck="false" placeholder="Поиск по ID или тексту задачи…">
             <button id="searchClear" type="button" class="search-clear" hidden title="Очистить поиск">×</button>

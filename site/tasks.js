@@ -24,10 +24,12 @@ const el = {
   subjectSelect: document.getElementById('subjectSelect'),
   topbarInfo: document.getElementById('topbarInfo'),
   welcomeView: document.getElementById('welcomeView'),
+  welcomeStats: document.getElementById('welcomeStats'),
   welcomeCards: document.getElementById('welcomeCards'),
   welcomeNote: document.getElementById('welcomeNote'),
   workspace: document.getElementById('workspace'),
   sidebarTitle: document.getElementById('sidebarTitle'),
+  sidebarProgress: document.getElementById('sidebarProgress'),
   searchInput: document.getElementById('searchInput'),
   searchClear: document.getElementById('searchClear'),
   searchStatus: document.getElementById('searchStatus'),
@@ -61,6 +63,8 @@ const state = {
   currentTasks: null,
   currentSectionKey: null,
   filter: 'all',
+  progressIndexes: new Map(),
+  progressPending: new Map(),
   searchIndexes: new Map(),
   search: {
     token: 0,
@@ -505,6 +509,175 @@ function countSolvedTotal() {
   return solved;
 }
 
+function summarizeProgressIds(ids) {
+  const list = Array.isArray(ids) ? ids : [];
+  let solved = 0;
+  let errors = 0;
+  let attempts = 0;
+  let correct = 0;
+  for (const id of list) {
+    const rec = getProgressRecord(id);
+    if (!rec) continue;
+    attempts += rec.attempts;
+    correct += rec.correct;
+    if (rec.status === 'ok') solved += 1;
+    else if (rec.status === 'err') errors += 1;
+  }
+  const total = list.length;
+  const exact = total ? (solved / total) * 100 : 0;
+  const pct = total && solved === total ? 100 : Math.min(99, Math.round(exact));
+  return {
+    total,
+    solved,
+    errors,
+    todo: total - solved,
+    attempts,
+    correct,
+    accuracy: attempts ? Math.round((correct / attempts) * 100) : 0,
+    pct,
+    barPct: solved > 0 ? Math.max(1, exact) : 0
+  };
+}
+
+function getOverallStatsSummary() {
+  let total = 0;
+  for (const subject of state.subjects.values()) {
+    const stat = state.stats.get(subject.id) || {};
+    total += Math.floor(Number(stat.unique_tasks) || 0);
+  }
+  let solved = 0;
+  let attempts = 0;
+  let correct = 0;
+  for (const rec of Object.values(progress.results)) {
+    if (!rec) continue;
+    attempts += rec.attempts;
+    correct += rec.correct;
+    if (rec.status === 'ok') solved += 1;
+  }
+  const exact = total ? (solved / total) * 100 : 0;
+  return {
+    total,
+    solved,
+    attempts,
+    correct,
+    accuracy: attempts ? Math.round((correct / attempts) * 100) : 0,
+    pct: total && solved === total ? 100 : Math.min(99, Math.round(exact)),
+    barPct: solved > 0 ? Math.max(1, exact) : 0,
+    bestStreak: Math.max(Math.floor(Number(progress.bestStreak) || 0), Math.floor(Number(progress.currentStreak) || 0))
+  };
+}
+
+function buildSubjectProgressIndex(tree, payload) {
+  const source = payload && payload.sections && typeof payload.sections === 'object' ? payload.sections : {};
+  const direct = new Map();
+  const allSet = new Set();
+  for (const [key, value] of Object.entries(source)) {
+    const nid = Number(key);
+    if (!Number.isFinite(nid)) continue;
+    const ids = [];
+    const seen = new Set();
+    for (const rawId of Array.isArray(value) ? value : []) {
+      const id = Number(rawId);
+      if (!Number.isFinite(id) || seen.has(id)) continue;
+      seen.add(id);
+      ids.push(id);
+      allSet.add(id);
+    }
+    direct.set(nid, ids);
+  }
+  const nodes = new Map();
+  function walk(node) {
+    const set = new Set(direct.get(node.id) || []);
+    for (const child of node.sections || []) {
+      const childSet = walk(child);
+      for (const id of childSet) set.add(id);
+    }
+    if (set.size) nodes.set(node.id, Array.from(set));
+    return set;
+  }
+  for (const root of (tree && tree.roots) || []) walk(root);
+  return { nodes, allIds: Array.from(allSet) };
+}
+
+function getSubjectProgressIndex(sid) {
+  return sid ? state.progressIndexes.get(sid) || null : null;
+}
+
+function getNodeProgress(sid, nodeId) {
+  const index = getSubjectProgressIndex(sid);
+  if (!index) return null;
+  const ids = index.nodes.get(nodeId);
+  if (!ids) return null;
+  return summarizeProgressIds(ids);
+}
+
+function getSubjectProgressSummary(sid) {
+  const index = getSubjectProgressIndex(sid);
+  if (!index) return null;
+  return summarizeProgressIds(index.allIds);
+}
+
+function ensureSubjectProgress(sid) {
+  const index = getSubjectProgressIndex(sid);
+  if (index) return Promise.resolve(index);
+  if (state.progressPending.has(sid)) return state.progressPending.get(sid);
+  const tree = state.trees.get(sid);
+  if (!tree) return Promise.resolve(null);
+  const promise = loadDataFile('subjects/' + sid + '/progress')
+    .then((payload) => {
+      const built = buildSubjectProgressIndex(tree, payload);
+      state.progressIndexes.set(sid, built);
+      if (state.sid === sid) refreshProgressUi();
+      return built;
+    })
+    .catch((err) => {
+      console.warn('Не удалось загрузить данные прогресса', err);
+      const fallback = { nodes: new Map(), allIds: [] };
+      state.progressIndexes.set(sid, fallback);
+      if (state.sid === sid) refreshProgressUi();
+      return fallback;
+    })
+    .finally(() => {
+      state.progressPending.delete(sid);
+    });
+  state.progressPending.set(sid, promise);
+  return promise;
+}
+
+function generalStatsHtml(cards) {
+  return cards.map((card) =>
+    '<div class="general-stat">' +
+      '<span class="general-stat-label">' + escapeHtml(card.label) + '</span>' +
+      '<b class="general-stat-value">' + card.value + '</b>' +
+      (card.sub ? '<span class="general-stat-sub">' + escapeHtml(card.sub) + '</span>' : '') +
+    '</div>'
+  ).join('');
+}
+
+function subjectGeneralStatsHtml(subject, summary) {
+  const stat = state.stats.get(subject.id) || {};
+  const total = summary && summary.total ? summary.total : Math.floor(Number(stat.unique_tasks) || 0);
+  const solvedValue = summary ? fmt(summary.solved) : '…';
+  const accuracyValue = summary ? (summary.attempts ? fmt(summary.accuracy) + '%' : '—') : '…';
+  const pct = summary && total ? Math.round((summary.solved / total) * 100) : 0;
+  const bestStreak = Math.max(Math.floor(Number(progress.bestStreak) || 0), Math.floor(Number(progress.currentStreak) || 0));
+  return generalStatsHtml([
+    { label: 'Всего в базе', value: fmt(total), sub: 'уникальных задач' },
+    { label: 'Решено верно', value: solvedValue, sub: summary ? 'из ' + fmt(total) + ' · ' + pct + '%' : 'загрузка…' },
+    { label: 'Точность', value: accuracyValue, sub: 'по всем попыткам' },
+    { label: 'Лучшая серия', value: fmt(bestStreak) + ' <span class="general-stat-fire" aria-hidden="true">🔥</span>', sub: 'верных ответов подряд' }
+  ]);
+}
+
+function overallGeneralStatsHtml(summary) {
+  return generalStatsHtml([
+    { label: 'Всего в базе', value: fmt(summary.total), sub: 'уникальных задач' },
+    { label: 'Решено верно', value: fmt(summary.solved), sub: 'из ' + fmt(summary.total) + ' · ' + summary.pct + '%' },
+    { label: 'Точность', value: summary.attempts ? fmt(summary.accuracy) + '%' : '—', sub: 'по всем попыткам' },
+    { label: 'Лучшая серия', value: fmt(summary.bestStreak) + ' <span class="general-stat-fire" aria-hidden="true">🔥</span>', sub: 'верных ответов подряд' }
+  ]);
+}
+
 function decodeHtmlEntities(value) {
   const ta = document.createElement('textarea');
   ta.innerHTML = String(value == null ? '' : value);
@@ -858,8 +1031,57 @@ function handleSelfResult(card, task, result) {
 }
 
 function notifyProgressChanged() {
-  if (state.sid) updateSubjectChrome();
-  renderProgressPanel();
+  if (state.sid) {
+    updateSubjectChrome();
+    renderTree();
+    renderProgressPanel();
+  } else {
+    renderWelcome();
+  }
+}
+
+function refreshProgressUi() {
+  const subject = getSubject();
+  if (!subject) {
+    renderWelcome();
+    return;
+  }
+  updateSubjectChrome();
+  renderTree();
+  if (state.q) return;
+  if (state.sectionId) {
+    const tree = getTree();
+    const node = tree ? tree.nodes.get(state.sectionId) : null;
+    if (node && (node.task_count || 0) === 0) renderFolderOverview(node, tree);
+    else renderProgressPanel();
+  } else {
+    renderSubjectOverview(subject);
+  }
+}
+
+function updateSidebarProgress() {
+  if (!el.sidebarProgress) return;
+  const subject = getSubject();
+  if (!subject) {
+    el.sidebarProgress.hidden = true;
+    el.sidebarProgress.innerHTML = '';
+    el.sidebarProgress.classList.remove('is-complete');
+    return;
+  }
+  const summary = getSubjectProgressSummary(subject.id);
+  if (!summary || !summary.total) {
+    el.sidebarProgress.hidden = true;
+    el.sidebarProgress.innerHTML = '';
+    el.sidebarProgress.classList.remove('is-complete');
+    return;
+  }
+  const complete = summary.solved === summary.total;
+  el.sidebarProgress.hidden = false;
+  el.sidebarProgress.classList.toggle('is-complete', complete);
+  el.sidebarProgress.innerHTML =
+    '<div class="sidebar-progress-head"><span>Общий прогресс по темам</span><b>' + summary.pct + '%</b></div>' +
+    '<div class="sidebar-progress-bar" role="progressbar" aria-label="Общий прогресс по предмету" aria-valuemin="0" aria-valuemax="' + summary.total + '" aria-valuenow="' + summary.solved + '"><span style="width:' + summary.barPct.toFixed(2) + '%"></span></div>' +
+    '<div class="sidebar-progress-sub">Решено ' + fmt(summary.solved) + ' из ' + fmt(summary.total) + '</div>';
 }
 
 function renderProgressPanel() {
@@ -927,6 +1149,7 @@ function resetSectionProgress() {
   syncHash(true);
   renderTasksPage({ targetTaskId: null, scrollTop: false });
   updateSubjectChrome();
+  renderTree();
   showToast('Прогресс раздела сброшен');
 }
 
@@ -1121,17 +1344,45 @@ function buildTreeNodeLi(tree, node) {
   label.className = 'tree-label';
   let tip = 'Задач в разделе: ' + fmt(node.task_count || 0);
   if (hasChildren) tip += '; всего с подразделами: ' + fmt(node.total_task_count || 0);
+  const nodeProgress = getNodeProgress(state.sid, node.id);
+  if (nodeProgress && nodeProgress.total) {
+    tip += '; решено: ' + fmt(nodeProgress.solved) + ' из ' + fmt(nodeProgress.total) + ' (' + nodeProgress.pct + '%)';
+  }
   label.title = tip;
+
+  const main = document.createElement('span');
+  main.className = 'tree-label-main';
+  const topRow = document.createElement('span');
+  topRow.className = 'tree-label-row';
 
   const text = document.createElement('span');
   text.className = 'tree-label-text';
   text.textContent = node.name || 'Раздел ' + node.id;
-  label.appendChild(text);
+  topRow.appendChild(text);
 
   const badge = document.createElement('span');
   badge.className = 'tree-count';
   badge.textContent = fmt(hasOwn ? node.task_count : node.total_task_count || 0);
-  label.appendChild(badge);
+  topRow.appendChild(badge);
+  main.appendChild(topRow);
+
+  if (nodeProgress && nodeProgress.total) {
+    const progressRow = document.createElement('span');
+    progressRow.className = 'tree-progress-row' + (nodeProgress.solved === nodeProgress.total ? ' is-complete' : '');
+    const bar = document.createElement('span');
+    bar.className = 'tree-progress-bar';
+    const fill = document.createElement('span');
+    fill.style.width = nodeProgress.barPct.toFixed(2) + '%';
+    bar.appendChild(fill);
+    const value = document.createElement('span');
+    value.className = 'tree-progress-pct';
+    value.textContent = nodeProgress.pct + '%';
+    progressRow.appendChild(bar);
+    progressRow.appendChild(value);
+    main.appendChild(progressRow);
+  }
+
+  label.appendChild(main);
 
   label.addEventListener('click', () => {
     if (hasOwn) selectSection(node.id, { push: true });
@@ -1245,6 +1496,7 @@ function updateSubjectChrome() {
     el.subjectSelect.value = '';
     el.topbarInfo.innerHTML = '';
     el.sidebarTitle.textContent = 'Разделы';
+    updateSidebarProgress();
     document.title = 'Банк задач ЕГЭ — Школково';
     return;
   }
@@ -1257,6 +1509,7 @@ function updateSubjectChrome() {
     '<span class="stat-chip"><b>' + fmt(sections) + '</b> ' + plural(sections, ['раздел', 'раздела', 'разделов']) + '</span>' +
     '<span class="stat-chip"><b>' + fmt(stat.unique_tasks || 0) + '</b> уникальных</span>' +
     '<span class="stat-chip stat-chip--progress" title="Решено задач за всё время"><span aria-hidden="true">✓</span> <b>' + fmt(solvedTotal) + '</b> решено</span>';
+  updateSidebarProgress();
   document.title = (subject.label || subject.name || 'Предмет') + ' — Банк задач ЕГЭ';
 }
 
@@ -1282,6 +1535,8 @@ function showWelcomeScreen() {
   el.searchMore.innerHTML = '';
   el.searchStatus.hidden = true;
   el.searchStatus.innerHTML = '';
+  updateSidebarProgress();
+  renderWelcome();
   document.title = 'Банк задач ЕГЭ — Школково';
   window.scrollTo(0, 0);
 }
@@ -1345,6 +1600,8 @@ function updateSearchStatus() {
 
 function renderWelcome() {
   const subjects = Array.from(state.subjects.values());
+  const overall = getOverallStatsSummary();
+  if (el.welcomeStats) el.welcomeStats.innerHTML = overallGeneralStatsHtml(overall);
   el.welcomeCards.innerHTML = subjects.map((subject) => {
     const style = SUBJECT_STYLES[subject.id] || { color: '#ee641f', grad: 'linear-gradient(135deg, #ff8a3d, #e64c12)', icon: 'ЕГЭ' };
     const stat = state.stats.get(subject.id) || {};
@@ -1363,11 +1620,11 @@ function renderWelcome() {
       '<span class="subject-card-cta"><span>Перейти к задачам</span><span class="arrow">→</span></span>' +
       '</button>';
   }).join('');
-  const totalTasks = subjects.reduce((sum, subject) => {
+  const totalOccurrences = subjects.reduce((sum, subject) => {
     const stat = state.stats.get(subject.id) || {};
     return sum + (stat.occurrences || 0);
   }, 0);
-  el.welcomeNote.textContent = 'В базе ' + fmt(totalTasks) + ' задач по ' + subjects.length + ' предметам. Внутри предмета ищите задачу по ID или тексту условия — поиск идёт по всем темам и разделам; решение и ответ открываются по кнопке.';
+  el.welcomeNote.textContent = 'В базе ' + fmt(overall.total) + ' уникальных задач (' + fmt(totalOccurrences) + ' с учётом повторов в разделах) по ' + subjects.length + ' предметам. Внутри предмета ищите задачу по ID или тексту условия — поиск идёт по всем темам и разделам; решение и ответ открываются по кнопке, а прогресс сохраняется в браузере.';
 }
 
 function populateSubjectSelect() {
@@ -1390,9 +1647,20 @@ function overviewCardHtml(node) {
   if ((node.task_count || 0) === 0 && (node.total_task_count || 0) > 0) {
     meta.push('<span>всего <b>' + fmt(node.total_task_count) + '</b></span>');
   }
+  const nodeProgress = getNodeProgress(state.sid, node.id);
+  let progressHtml = '';
+  if (nodeProgress && nodeProgress.total) {
+    progressHtml = '<span class="overview-card-progress' + (nodeProgress.solved === nodeProgress.total ? ' is-complete' : '') + '">' +
+      '<span class="overview-card-progress-head"><span>Решено ' + fmt(nodeProgress.solved) + ' из ' + fmt(nodeProgress.total) + '</span><b>' + nodeProgress.pct + '%</b></span>' +
+      '<span class="overview-card-bar" role="progressbar" aria-label="Решено задач" aria-valuemin="0" aria-valuemax="' + nodeProgress.total + '" aria-valuenow="' + nodeProgress.solved + '"><span style="width:' + nodeProgress.barPct.toFixed(2) + '%"></span></span>' +
+      '</span>';
+  }
   return '<button type="button" class="overview-card" data-section-id="' + node.id + '">' +
     '<span class="overview-card-name">' + escapeHtml(node.name || ('Раздел ' + node.id)) + '</span>' +
-    '<span class="overview-card-meta">' + meta.join('') + '</span>' +
+    '<span class="overview-card-footer">' +
+      '<span class="overview-card-meta">' + meta.join('') + '</span>' +
+      progressHtml +
+    '</span>' +
     '</button>';
 }
 
@@ -1408,20 +1676,20 @@ function renderSubjectOverview(subject) {
   }
   const stat = state.stats.get(subject.id) || {};
   const occurrences = stat.occurrences || 0;
-  const unique = stat.unique_tasks || 0;
   const sections = stat.sections || 0;
   const topicsAll = (subject.topics || []).length;
-  const statsHtml = [
-    [fmt(occurrences), 'задач в разделах'],
-    [fmt(unique), 'уникальных задач'],
-    [fmt(sections), plural(sections, ['раздел', 'раздела', 'разделов'])],
-    [fmt(topicsAll), plural(topicsAll, ['тема', 'темы', 'тем'])]
-  ].map((item) => '<div class="overview-stat"><b>' + item[0] + '</b><span>' + item[1] + '</span></div>').join('');
+  const summary = getSubjectProgressSummary(subject.id);
+  const metaHtml = [
+    '<span class="meta-pill"><b>' + fmt(occurrences) + '</b> задач в разделах</span>',
+    '<span class="meta-pill"><b>' + fmt(sections) + '</b> ' + plural(sections, ['раздел', 'раздела', 'разделов']) + '</span>',
+    '<span class="meta-pill"><b>' + fmt(topicsAll) + '</b> ' + plural(topicsAll, ['тема', 'темы', 'тем']) + '</span>'
+  ].join('');
   el.sectionHeader.innerHTML = '<section class="overview-hero">' +
     '<div class="overview-kicker">' + escapeHtml(subject.name || 'Предмет') + '</div>' +
     '<h1 class="overview-title">' + escapeHtml(subject.label || subject.name || 'Предмет') + '</h1>' +
-    '<p class="overview-desc">Выберите тему в списке слева или в сетке ниже. Внутри темы можно перейти к вложенным разделам, открыть условие, решение и ответ, а также искать по ID или тексту условия через строку поиска.</p>' +
-    '<div class="overview-stats">' + statsHtml + '</div>' +
+    '<p class="overview-desc">Выберите тему в списке слева или в сетке ниже. Внутри темы можно перейти к вложенным разделам, открыть условие, решение и ответ, а также искать по ID или тексту условия через строку поиска. Прогресс по темам сохраняется автоматически.</p>' +
+    '<div class="overview-meta">' + metaHtml + '</div>' +
+    '<div class="general-stats">' + subjectGeneralStatsHtml(subject, summary) + '</div>' +
     '</section>';
   const topics = (subject.topics || []).filter(isNodeVisible);
   el.tasksContainer.innerHTML = topics.length
@@ -2035,6 +2303,7 @@ function applyHash() {
     if (nodeHasVisibleChildren(tree.nodes.get(sectionId))) tree.expanded.add(sectionId);
     ensureAncestorsExpanded(sectionId);
   }
+  ensureSubjectProgress(subject.id);
   showWorkspaceScreen();
   updateSubjectChrome();
   renderTree();
@@ -2085,6 +2354,7 @@ function openSubject(sid, options) {
   state.page = 1;
   state.taskId = null;
   state.filter = 'all';
+  ensureSubjectProgress(subject.id);
   showWorkspaceScreen();
   updateSubjectChrome();
   renderTree();

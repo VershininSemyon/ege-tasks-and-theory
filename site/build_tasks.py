@@ -56,6 +56,7 @@ def process_subject(target, stats):
     sections_dir.mkdir(parents=True, exist_ok=True)
     search_docs = []
     seen_tasks = set()
+    progress_sections = {}
     occurrences = 0
 
     def walk(nodes):
@@ -70,6 +71,14 @@ def process_subject(target, stats):
                     f"subjects/{sid}/sections/{nid}",
                     tasks,
                 )
+                task_ids = []
+                seen_ids = set()
+                for task in tasks:
+                    tid = task.get("id")
+                    if tid is not None and tid not in seen_ids:
+                        seen_ids.add(tid)
+                        task_ids.append(tid)
+                progress_sections[str(nid)] = task_ids
             for task in tasks:
                 tid = task.get("id")
                 if tid in seen_tasks:
@@ -91,6 +100,11 @@ def process_subject(target, stats):
             walk(node.get("sections") or [])
 
     walk(target.get("topics") or [])
+    write_data(
+        subject_dir / "progress.js",
+        f"subjects/{sid}/progress",
+        {"sections": progress_sections},
+    )
     search_docs.sort(key=lambda d: d.get("i") or 0)
     write_data(subject_dir / "search.js", f"subjects/{sid}/search", search_docs)
     stats.append(

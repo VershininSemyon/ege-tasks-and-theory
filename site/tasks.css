@@ -386,6 +386,63 @@ body.is-workspace {
   line-height: 1.35;
 }
 
+.sidebar-progress {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.sidebar-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.sidebar-progress-head b {
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.sidebar-progress-bar {
+  height: 6px;
+  margin: 7px 0 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8edf5;
+}
+
+.sidebar-progress-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff9c58, #ee641f);
+  transition: width 0.25s ease;
+}
+
+.sidebar-progress-sub {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.sidebar-progress.is-complete .sidebar-progress-head b {
+  color: var(--green);
+}
+
+.sidebar-progress.is-complete .sidebar-progress-bar > span {
+  background: var(--green);
+}
+
 .search-wrap {
   position: relative;
 }
@@ -554,11 +611,9 @@ body.is-workspace {
 .tree-label {
   display: flex;
   flex: 1;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
+  align-items: stretch;
   min-width: 0;
-  padding: 8px 4px 8px 2px;
+  padding: 7px 4px 7px 2px;
   border: 0;
   border-radius: 7px;
   background: none;
@@ -567,6 +622,22 @@ body.is-workspace {
   line-height: 1.35;
   text-align: left;
   cursor: pointer;
+}
+
+.tree-label-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.tree-label-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
 }
 
 .tree-root > .tree-node > .tree-row .tree-label {
@@ -580,6 +651,47 @@ body.is-workspace {
 
 .tree-label-text {
   overflow-wrap: anywhere;
+}
+
+.tree-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tree-progress-bar {
+  flex: 1;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8edf5;
+}
+
+.tree-progress-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff9c58, #ee641f);
+  transition: width 0.25s ease;
+}
+
+.tree-progress-pct {
+  flex-shrink: 0;
+  min-width: 30px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tree-progress-row.is-complete .tree-progress-bar > span {
+  background: var(--green);
+}
+
+.tree-progress-row.is-complete .tree-progress-pct {
+  color: var(--green);
 }
 
 .tree-count {
@@ -1235,34 +1347,65 @@ button.crumb:hover {
   line-height: 1.55;
 }
 
-.overview-stats {
+.overview-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.general-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
   margin-top: 18px;
 }
 
-.overview-stat {
-  min-width: 112px;
-  padding: 10px 14px;
+.general-stat {
+  min-width: 0;
+  padding: 14px 16px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.82);
 }
 
-.overview-stat b {
+.general-stat-label {
   display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.general-stat-value {
+  display: block;
+  margin-top: 6px;
   color: var(--text);
-  font-size: 20px;
+  font-size: 26px;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-.overview-stat span {
+.general-stat-fire {
+  font-size: 20px;
+  line-height: 1;
+  vertical-align: baseline;
+}
+
+.general-stat-sub {
+  display: block;
+  margin-top: 5px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.welcome-stats {
+  margin: -12px 0 28px;
 }
 
 .overview-section-title {
@@ -1311,11 +1454,17 @@ button.crumb:hover {
   overflow-wrap: anywhere;
 }
 
+.overview-card-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: auto;
+}
+
 .overview-card-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 10px;
-  margin-top: auto;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.4;
@@ -1325,6 +1474,51 @@ button.crumb:hover {
   color: var(--text-2);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+}
+
+.overview-card-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.overview-card-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-card-progress-head b {
+  color: var(--text-2);
+  font-weight: 700;
+}
+
+.overview-card-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8edf5;
+}
+
+.overview-card-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff9c58, #ee641f);
+  transition: width 0.25s ease;
+}
+
+.overview-card-progress.is-complete .overview-card-bar > span {
+  background: var(--green);
+}
+
+.overview-card-progress.is-complete .overview-card-progress-head b {
+  color: var(--green);
 }
 
 .search-title {
@@ -2057,6 +2251,23 @@ mark {
 
   .overview-hero {
     padding: 20px 18px;
+  }
+
+  .general-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .general-stat {
+    padding: 12px;
+  }
+
+  .general-stat-value {
+    font-size: 22px;
+  }
+
+  .welcome-stats {
+    margin: 0 0 22px;
   }
 
   .overview-grid {
